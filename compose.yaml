@@ -1,0 +1,54 @@
+services:
+  # Servicio frontend con Nginx
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: catalogo-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - red-catalogo
+    volumes:
+      - nginx_logs:/var/log/nginx
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:80/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Servicio API con Python Flask
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: catalogo-api
+    expose:
+      - "5000"
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+    networks:
+      - red-catalogo
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+# Red interna para comunicar los servicios
+networks:
+  red-catalogo:
+    driver: bridge
+
+# Volumen para los registros de Nginx
+volumes:
+  nginx_logs:

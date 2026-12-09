@@ -1,0 +1,30 @@
+name: Pipeline CI-CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  integracion-continua:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Construir imagenes Docker
+        run: docker compose build
+
+      - name: Ejecutar pruebas automatizadas
+        run: docker compose run --rm --no-deps api python -m pytest tests/ -v
+
+      - name: Validar configuracion Docker Compose
+        run: docker compose config
+
+      - name: Simular despliegue
+        run: |
+          echo "Simulacion de despliegue"
+          echo "Comando: docker compose up -d --build"
+          echo "No se realiza un despliegue externo"
